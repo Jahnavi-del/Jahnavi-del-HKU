@@ -1,0 +1,194 @@
+import java.util.ArrayList;
+import java.util.Scanner;
+
+public class Main {
+
+    static class AuditCase {
+        private final String serviceType;
+        private final double expectedAmount;
+        private final double billedAmount;
+        private final String referenceId;
+        private final String notes;
+
+        public AuditCase(String serviceType, double expectedAmount, double billedAmount, String referenceId, String notes) {
+            this.serviceType = serviceType;
+            this.expectedAmount = expectedAmount;
+            this.billedAmount = billedAmount;
+            this.referenceId = referenceId;
+            this.notes = notes;
+        }
+
+        public double getOverchargeAmount() {
+            return billedAmount - expectedAmount;
+        }
+
+        public double getVariancePercent() {
+            if (expectedAmount <= 0) {
+                return 0.0;
+            }
+            return ((billedAmount - expectedAmount) / expectedAmount) * 100.0;
+        }
+
+        public String getFairnessRating() {
+            double pct = getVariancePercent();
+            if (pct <= 0.0) {
+                return "FAIR / WITHIN EXPECTED RATE";
+            } else if (pct <= 10.0) {
+                return "MINOR VARIANCE (VERIFY TAXES/FEES)";
+            } else if (pct <= 25.0) {
+                return "MODERATE OVERCHARGE (REQUEST ITEMIZED BILL)";
+            } else {
+                return "HIGH OVERCHARGE (STRONG DISPUTE / ESCALATE)";
+            }
+        }
+
+        public void printReport(int caseNumber) {
+            double diff = getOverchargeAmount();
+            double pct = getVariancePercent();
+            String sign = diff >= 0 ? "+" : "";
+
+            System.out.println("\n==========================================");
+            System.out.println("DISPUTE SUMMARY REPORT #" + caseNumber);
+            System.out.println("==========================================");
+            System.out.println("Service / Utility : " + serviceType);
+            System.out.println("Reference / Bill #: " + (referenceId.isEmpty() ? "Not recorded" : referenceId));
+            System.out.printf("Expected Charge   : %.2f%n", expectedAmount);
+            System.out.printf("Billed Charge     : %.2f%n", billedAmount);
+            System.out.printf("Difference        : %s%.2f (%s%.1f%%)%n", sign, diff, sign, pct);
+            System.out.println("Status            : " + getFairnessRating());
+            System.out.println("Facts / Notes     : " + (notes.isEmpty() ? "None" : notes));
+            System.out.println("Next Step         : Keep receipt/screenshot & submit calm written query.");
+        }
+    }
+
+    private static final String[] SCRIPTS = {
+        "\"Could you please provide an itemized receipt showing the base rate, applicable taxes, and any surcharge separately so I can verify the total?\"",
+        "\"The amount requested is above the quoted or standard fare shown. Please issue the official billing breakdown or process the standard rate through the official channel.\"",
+        "\"I would like to resolve this politely and accurately. Please share the written rate policy or reference number for this transaction so I have complete records.\""
+    };
+
+    private static final String[] SCRIPT_LABELS = {
+        "Request Itemized Billing Breakdown",
+        "Push Back Calmly on Unexpected Extra Charge",
+        "Ask for Written Policy / Reference Record"
+    };
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        ArrayList<AuditCase> cases = new ArrayList<>();
+        boolean active = true;
+
+        System.out.println("**************************************************");
+        System.out.println("   CivicMeter (Java) — Citizen Billing & Fairness ");
+        System.out.println("**************************************************");
+
+        while (active) {
+            System.out.println("\nMenu:");
+            System.out.println("1. Audit a Bill / Fare & Create Dispute Summary");
+            System.out.println("2. View Calm Citizen Response Scripts");
+            System.out.println("3. View All Logged Cases & Total Potential Overcharge");
+            System.out.println("4. Citizen Evidence Checklist");
+            System.out.println("5. Exit");
+            System.out.print("Select (1-5): ");
+
+            String option = scanner.nextLine().trim();
+            switch (option) {
+                case "1":
+                    createAuditCase(scanner, cases);
+                    break;
+                case "2":
+                    displayScripts(scanner);
+                    break;
+                case "3":
+                    showAllCases(cases);
+                    break;
+                case "4":
+                    showChecklist();
+                    break;
+                case "5":
+                    active = false;
+                    System.out.println("Closing CivicMeter. Keep clear records and stay safe.");
+                    break;
+                default:
+                    System.out.println("Please enter a number from 1 to 5.");
+            }
+        }
+        scanner.close();
+    }
+
+    private static void createAuditCase(Scanner scanner, ArrayList<AuditCase> cases) {
+        System.out.print("Service type (e.g., Commute, Clinic/Pharmacy, Utility, Delivery): ");
+        String service = scanner.nextLine().trim();
+        if (service.isEmpty()) {
+            service = "General Citizen Service";
+        }
+
+        double expected = readNonNegativeDouble(scanner, "Expected / quoted amount: ");
+        double billed = readNonNegativeDouble(scanner, "Billed / demanded amount: ");
+
+        System.out.print("Receipt / order / trip ID (optional): ");
+        String refId = scanner.nextLine().trim();
+
+        System.out.print("Date, time, and brief factual notes: ");
+        String notes = scanner.nextLine().trim();
+
+        AuditCase item = new AuditCase(service, expected, billed, refId, notes);
+        cases.add(item);
+        item.printReport(cases.size());
+    }
+
+    private static double readNonNegativeDouble(Scanner scanner, String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String input = scanner.nextLine().trim();
+            try {
+                double val = Double.parseDouble(input);
+                if (val >= 0) {
+                    return val;
+                }
+                System.out.println("Enter 0 or a positive value.");
+            } catch (NumberFormatException e) {
+                System.out.println("Invalid number. Try again.");
+            }
+        }
+    }
+
+    private static void displayScripts(Scanner scanner) {
+        System.out.println("\nCalm Response Templates:");
+        for (int i = 0; i < SCRIPT_LABELS.length; i++) {
+            System.out.println((i + 1) + ". " + SCRIPT_LABELS[i]);
+        }
+        System.out.print("Choose number to view (or 0 to return): ");
+        try {
+            int idx = Integer.parseInt(scanner.nextLine().trim());
+            if (idx >= 1 && idx <= SCRIPTS.length) {
+                System.out.println("\n" + SCRIPTS[idx - 1]);
+            }
+        } catch (NumberFormatException ignored) {
+            System.out.println("Returning to menu.");
+        }
+    }
+
+    private static void showAllCases(ArrayList<AuditCase> cases) {
+        if (cases.isEmpty()) {
+            System.out.println("\nNo audit cases logged yet.");
+            return;
+        }
+        double totalExtra = 0.0;
+        for (int i = 0; i < cases.size(); i++) {
+            cases.get(i).printReport(i + 1);
+            if (cases.get(i).getOverchargeAmount() > 0) {
+                totalExtra += cases.get(i).getOverchargeAmount();
+            }
+        }
+        System.out.printf("%nTotal Identified Overcharges Across Cases: +%.2f%n", totalExtra);
+    }
+
+    private static void showChecklist() {
+        System.out.println("\nEvidence Checklist:");
+        System.out.println("- Capture screenshot or photo of quote/tariff before payment.");
+        System.out.println("- Record exact timestamp, location/route, and reference number.");
+        System.out.println("- Keep itemized bill or digital payment receipt.");
+        System.out.println("- State facts calmly in writing when following up.");
+    }
+}
